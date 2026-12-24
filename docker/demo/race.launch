@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!-- Upstream pbl_sim.launch without RViz, the upstream planner (through a runner that times each solve) and
+     the lap monitor, which also sends the start signal ("2D Nav Goal" in the README). -->
+<launch>
+  <arg name="home_dir"/>
+  <arg name="params_file"/>
+  <arg name="track"/>
+  <arg name="laps"/>
+  <arg name="sim_clock"/>
+  <arg name="rtf"/>
+
+  <param name="/use_sim_time" value="$(arg sim_clock)"/>
+  <node if="$(arg sim_clock)" pkg="vpmpcc_demo" type="sim_clock.py" name="sim_clock" args="$(arg rtf)" output="screen"/>
+
+  <!-- pbl_sim.launch uses map_name without declaring it, which works from the command line; an include needs pass_all_args. -->
+  <arg name="map_name" value="/home/ddrx/f1tenth_ws/toolkit/maps/mapwheV1/mapwheV1.yaml"/>
+  <arg name="rviz" value="false"/>
+  <include file="$(find f1tenth_simulator)/launch/pbl_sim.launch" pass_all_args="true"/>
+
+  <!-- ddrx_unified_params.yaml (loaded by pbl_sim.launch) selects BO_params_OT: override. -->
+  <param name="/home_dir" value="$(arg home_dir)"/>
+  <param name="/params_file" value="$(arg params_file)"/>
+  <param name="/converter/trackname" value="$(arg track)"/>
+
+  <node pkg="vpmpcc_demo" type="timed_planner.py" name="mpc_node" output="screen"/>
+  <node pkg="vpmpcc_demo" type="lap_monitor.py" name="lap_monitor" args="$(arg laps)" output="screen" required="true"/>
+</launch>
